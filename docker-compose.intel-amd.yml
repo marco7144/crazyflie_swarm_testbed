@@ -28,6 +28,6 @@ services:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
     devices:
       # Direct access to DRI for Intel/AMD GPU acceleration
-      - /dev/dri:/dev/dri
+      - /dev:/dev
     stdin_open: true
     tty: true

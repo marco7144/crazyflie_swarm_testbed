@@ -37,38 +37,38 @@ Sostituisci `<profilo>` con uno tra: `base`, `webots`, `gazebo`, `mujoco`, `craz
 ### PC con GPU NVIDIA
 > **Prerequisito:** Assicurati che sull'host siano installati i driver ufficiali NVIDIA e l'[NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), necessari per esporre la GPU e CUDA al container .
 
+#### 1. Build del profilo scelto
 ```bash
-# 1. Build del profilo scelto
 docker compose -f docker/multistage/docker-compose.yml --profile <profilo> build
 ```
+#### 2. Avvio del container
 ```bash
-# 2. Avvio del container
 docker compose -f docker/multistage/docker-compose.yml --profile <profilo> up -d
 ```
+#### 3. Accesso alla shell
 ```bash
-# 3. Accesso alla shell
 docker compose -f docker/multistage/docker-compose.yml --profile <profilo> exec <profilo> bash
 ```
+#### 4. Spegnimento
 ```bash
-# 4. Spegnimento
 docker compose -f docker/multistage/docker-compose.yml --profile <profilo> down
 ```
 
 ### PC con GPU Intel / AMD
+#### 1. Build del profilo scelto
 ```bash
-# 1. Build del profilo scelto
 docker compose -f docker/multistage/docker-compose.intel-amd.yml --profile <profilo> build
 ```
+#### 2. Avvio del container
 ```bash
-# 2. Avvio del container
 docker compose -f docker/multistage/docker-compose.intel-amd.yml --profile <profilo> up -d
 ```
+#### 3. Accesso alla shell
 ```bash
-# 3. Accesso alla shell
 docker compose -f docker/multistage/docker-compose.intel-amd.yml --profile <profilo> exec <profilo> bash
 ```
+#### 4. Spegnimento
 ```bash
-# 4. Spegnimento
 docker compose -f docker/multistage/docker-compose.intel-amd.yml --profile <profilo> down
 ```
 

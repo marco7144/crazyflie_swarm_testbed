@@ -24,6 +24,9 @@ x-common: &common
     - ../../crazyflow:/home/prisma/crazyflow
     # Native Linux X11 socket for GUI
     - /tmp/.X11-unix:/tmp/.X11-unix:rw
+  devices:
+    # Direct access to host devices (Crazyradio USB, joystick, etc.)
+    - /dev:/dev
   deploy:
     resources:
       reservations:
