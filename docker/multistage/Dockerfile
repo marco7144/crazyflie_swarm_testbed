@@ -79,6 +79,9 @@ ENV SHELL=/bin/bash
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
+# Copy tmux configuration to user home directory (inherited by all stages)
+COPY --chown=${USERNAME}:${USERNAME} docker/tmux.conf /home/${USERNAME}/.tmux.conf
+
 # Configure automatic sourcing for interactive shells
 RUN echo "source /opt/ros/jazzy/setup.bash" >> /home/$USERNAME/.bashrc \
     && echo "if [ -f /home/$USERNAME/ros2_ws/install/setup.bash ]; then source /home/$USERNAME/ros2_ws/install/setup.bash; fi" >> /home/$USERNAME/.bashrc

@@ -26,6 +26,10 @@ x-common: &common
     - ../../webots_crazysim:/home/prisma/webots_crazysim
     # Mount Crazyflow simulator
     - ../../crazyflow:/home/prisma/crazyflow
+    # Mount tmuxp session configurations
+    - ../../tmuxp:/home/prisma/tmuxp
+    # Mount tmux configuration
+    - ../../docker/tmux.conf:/home/prisma/.tmux.conf:ro
     # Native Linux X11 socket for GUI
     - /tmp/.X11-unix:/tmp/.X11-unix:rw
   devices:

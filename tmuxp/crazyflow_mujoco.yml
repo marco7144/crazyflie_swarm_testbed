@@ -1,0 +1,23 @@
+# Sessione tmuxp: Crazyflow (Simulatore MuJoCo / JAX GPU-accelerato)
+# Uso nel container (da qualsiasi cartella):
+#   tmuxp load ~/tmuxp/crazyflow_mujoco.yml
+
+session_name: crazyflow-mujoco
+suppress_history: false
+start_directory: /home/prisma/crazyflow
+shell_command_before:
+  - source /opt/ros/jazzy/setup.bash
+  - if [ -f /home/prisma/ros2_ws/install/setup.bash ]; then source /home/prisma/ros2_ws/install/setup.bash; fi
+
+windows:
+  - window_name: crazyflow
+    layout: tiled
+    panes:
+      - shell_command:
+          - 'echo "=== Sciame 4 droni Crazyflow (spiral.py): premi INVIO per avviare ==="'
+          - cmd: python3 /home/prisma/crazyflow/examples/control/spiral.py
+            enter: false
+      - shell_command:
+          - 'echo "=== Singolo drone Crazyflow (hover.py): premi INVIO per avviare ==="'
+          - cmd: python3 /home/prisma/crazyflow/examples/control/hover.py
+            enter: false

@@ -1,0 +1,38 @@
+# Sessione tmuxp: Volo Reale in Laboratorio (Crazyflie 2.1 Brushless + OptiTrack + Crazyswarm2)
+# Prerequisito: aver copiato e configurato crazyflies.yaml e motion_capture.yaml
+# (vedi docs/REAL_FLIGHT.md) e collegato la Crazyradio USB prima dell'avvio del container.
+#
+# Uso nel container (da qualsiasi cartella):
+#   tmuxp load ~/tmuxp/real_flight.yml
+
+session_name: real-flight
+suppress_history: false
+start_directory: /home/prisma/ros2_ws
+shell_command_before:
+  - source /opt/ros/jazzy/setup.bash
+  - if [ -f /home/prisma/ros2_ws/install/setup.bash ]; then source /home/prisma/ros2_ws/install/setup.bash; fi
+
+windows:
+  - window_name: flight
+    layout: tiled
+    panes:
+      - shell_command:
+          - ros2 launch crazyflie launch.py backend:=cflib teleop:=False rviz:=True
+      - shell_command:
+          - 'echo "=== Premi INVIO per aprire rqt (Service Caller: arm, takeoff, land) ==="'
+          - cmd: rqt
+            enter: false
+      - shell_command:
+          - echo "=== Verifica posa OptiTrack (/poses) o filtro di Kalman (/cf231/pose) ==="
+          - cmd: ros2 topic echo /poses --once
+            enter: false
+
+  - window_name: diagnostics
+    layout: tiled
+    panes:
+      - shell_command:
+          - 'lsusb | grep 1915 || echo "ATTENZIONE: Crazyradio USB (1915) non rilevata!"'
+          - ros2 pkg prefix motion_capture_tracking
+      - shell_command:
+          - cmd: ros2 topic echo /cf231/pose --once
+            enter: false

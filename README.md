@@ -77,4 +77,5 @@ All'interno del container (da eseguire la prima volta o dopo modifiche al codice
 | :--- | :--- |
 | **[Simulazioni](docs/SIMULATION.md)** | Test e avvio simulatori (RViz2, Crazyswarm2 SITL, CrazySim MuJoCo/Gazebo, Webots, Crazyflow) |
 | **[Volo Reale in Laboratorio](docs/REAL_FLIGHT.md)** | Configurazione di rete, `cfclient`, file YAML, OptiTrack Motive 1.x, test `arm`/`disarm` e volo tramite `rqt` |
+| **[Sessioni Tmux & Tmuxp](tmuxp/README.md)** | Avvio multi-terminale con `tmuxp` per i simulatori (CrazySim MuJoCo/Gazebo/Webots, Crazyflow) e per il volo reale |
 | **[Docker Multi-Stage & Profili](docker/multistage/README.md)** | Build modulare e avvio dei profili separati (es. `base` solo per droni reali, `webots`, `mujoco`, `full`) |

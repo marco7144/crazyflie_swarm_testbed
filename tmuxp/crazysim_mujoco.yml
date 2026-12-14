@@ -1,0 +1,44 @@
+# Sessione tmuxp: CrazySim + MuJoCo (SITL 4 droni + Crazyswarm2)
+# Uso nel container (da qualsiasi cartella):
+#   tmuxp load ~/tmuxp/crazysim_mujoco.yml
+# Per usare il modello Crazyflie 2.1 Brushless (cf21B_500):
+#   CF_MODEL=cf21B_500 tmuxp load ~/tmuxp/crazysim_mujoco.yml
+
+session_name: crazysim-mujoco
+suppress_history: false
+start_directory: /home/prisma/ros2_ws
+shell_command_before:
+  - source /opt/ros/jazzy/setup.bash
+  - if [ -f /home/prisma/ros2_ws/install/setup.bash ]; then source /home/prisma/ros2_ws/install/setup.bash; fi
+
+windows:
+  - window_name: simulation
+    layout: tiled
+    panes:
+      - shell_command:
+          - cd /home/prisma/CrazySim/crazyflie-firmware
+          - bash tools/crazyflie-simulation/simulator_files/mujoco/launch/sitl_multiagent_square.sh -n 4 -m ${CF_MODEL:-cf2x_L250}
+      - shell_command:
+          - echo "=== Quando MuJoCo è pronto, premi INVIO per avviare il server ==="
+          - cmd: ros2 launch crazyflie launch.py backend:=cflib mocap:=False teleop:=False crazyflies_yaml_file:=/home/prisma/ros2_ws/crazyflies_crazysim.yaml
+            enter: false
+      - shell_command:
+          - echo "=== Attendi '[cf_0X] is fully connected!' nel server, poi premi INVIO ==="
+          - cmd: python3 /home/prisma/ros2_ws/test_swarm_crazyswarm2.py
+            enter: false
+
+  - window_name: monitoring
+    layout: tiled
+    panes:
+      - shell_command:
+          - cmd: ros2 topic echo /cf_01/pose
+            enter: false
+      - shell_command:
+          - cmd: ros2 topic echo /cf_02/pose
+            enter: false
+      - shell_command:
+          - cmd: ros2 topic echo /cf_03/pose
+            enter: false
+      - shell_command:
+          - cmd: ros2 topic echo /cf_04/pose
+            enter: false

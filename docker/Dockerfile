@@ -19,6 +19,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     wget \
     nano \
     tmux \
+    tmuxp \
     udev \
     usbutils \
     mesa-utils \
@@ -106,6 +107,9 @@ ENV SHELL /bin/bash
 # Copy entrypoint script
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
+
+# Copy tmux configuration to user home directory
+COPY --chown=${USERNAME}:${USERNAME} docker/tmux.conf /home/${USERNAME}/.tmux.conf
 
 # Configure automatic sourcing for interactive shells
 RUN echo "source /opt/ros/jazzy/setup.bash" >> /home/$USERNAME/.bashrc \
