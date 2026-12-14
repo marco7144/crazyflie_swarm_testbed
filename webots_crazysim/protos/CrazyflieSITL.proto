@@ -1,0 +1,235 @@
+#VRML_SIM R2025a utf8
+# Crazyflie 2.1 calibrato per CrazySim SITL (firmware Bitcraze cf2)
+# Estetica ufficiale Bitcraze (mesh Collada .dae: cf2_assembly, ccw_prop, cw_prop)
+# Scala Propeller nativa Webots (thrustConstants +/-4e-05, torqueConstants 2.1424e-07)
+# abbinata a kMotorConstant = 4e-5 in crazysim_webots.cpp (stessa spinta esatta in Newton di CrazySim).
+
+PROTO CrazyflieSITL [
+  field SFVec3f    translation     0 0 0.015
+  field SFRotation rotation        0 0 1 0
+  field SFString   name            "cf_01"
+  field SFString   controller      "crazysim_webots"
+  field MFString   controllerArgs  ["0"]
+  field SFFloat    bodyMass        0.0379
+]
+{
+  Robot {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    controller IS controller
+    controllerArgs IS controllerArgs
+    children [
+      # Corpo ufficiale Crazyflie 2.1 (mesh Collada)
+      Transform {
+        translation 0 0 -0.005
+        children [
+          CadShape {
+            url [
+              "meshes/cf2_assembly.dae"
+            ]
+          }
+        ]
+      }
+
+      # Sensori di bordo richiesti dal firmware SITL cf2 (IMU + GPS + Orientamento)
+      Accelerometer {
+        name "accelerometer"
+      }
+      Gyro {
+        name "gyro"
+      }
+      GPS {
+        name "gps"
+      }
+      InertialUnit {
+        name "inertial_unit"
+      }
+
+      # Motore 1: Front-Right (+0.03253, -0.03253), CCW real Crazyflie (+omega -> +Z thrust, -Z body torque)
+      Propeller {
+        shaftAxis 0 0 1
+        centerOfThrust 0.03253 -0.03253 0.015
+        thrustConstants 4e-05 0
+        torqueConstants 2.1424e-07 0
+        fastHelixThreshold 20
+        device RotationalMotor {
+          name "m1_motor"
+          acceleration -1
+          maxVelocity 600
+          maxTorque 10000
+        }
+        fastHelix Solid {
+          translation 0.03253 -0.03253 0.015
+          name "m1_fast"
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.5 0.5 0.5
+                transparency 0.75
+                roughness 0.4
+              }
+              geometry Cylinder {
+                height 0.002
+                radius 0.023
+              }
+            }
+          ]
+        }
+        slowHelix Solid {
+          translation 0.03253 -0.03253 0.015
+          name "m1_slow"
+          children [
+            CadShape {
+              url [
+                "meshes/ccw_prop.dae"
+              ]
+            }
+          ]
+        }
+      }
+
+      # Motore 2: Back-Right (-0.03253, -0.03253), CW real Crazyflie (-omega -> +Z thrust, +Z body torque)
+      Propeller {
+        shaftAxis 0 0 1
+        centerOfThrust -0.03253 -0.03253 0.015
+        thrustConstants -4e-05 0
+        torqueConstants 2.1424e-07 0
+        fastHelixThreshold 20
+        device RotationalMotor {
+          name "m2_motor"
+          acceleration -1
+          maxVelocity 600
+          maxTorque 10000
+        }
+        fastHelix Solid {
+          translation -0.03253 -0.03253 0.015
+          name "m2_fast"
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.5 0.5 0.5
+                transparency 0.75
+                roughness 0.4
+              }
+              geometry Cylinder {
+                height 0.002
+                radius 0.023
+              }
+            }
+          ]
+        }
+        slowHelix Solid {
+          translation -0.03253 -0.03253 0.015
+          name "m2_slow"
+          children [
+            CadShape {
+              url [
+                "meshes/cw_prop.dae"
+              ]
+            }
+          ]
+        }
+      }
+
+      # Motore 3: Back-Left (-0.03253, +0.03253), CCW real Crazyflie (+omega -> +Z thrust, -Z body torque)
+      Propeller {
+        shaftAxis 0 0 1
+        centerOfThrust -0.03253 0.03253 0.015
+        thrustConstants 4e-05 0
+        torqueConstants 2.1424e-07 0
+        fastHelixThreshold 20
+        device RotationalMotor {
+          name "m3_motor"
+          acceleration -1
+          maxVelocity 600
+          maxTorque 10000
+        }
+        fastHelix Solid {
+          translation -0.03253 0.03253 0.015
+          name "m3_fast"
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.5 0.5 0.5
+                transparency 0.75
+                roughness 0.4
+              }
+              geometry Cylinder {
+                height 0.002
+                radius 0.023
+              }
+            }
+          ]
+        }
+        slowHelix Solid {
+          translation -0.03253 0.03253 0.015
+          name "m3_slow"
+          children [
+            CadShape {
+              url [
+                "meshes/ccw_prop.dae"
+              ]
+            }
+          ]
+        }
+      }
+
+      # Motore 4: Front-Left (+0.03253, +0.03253), CW real Crazyflie (-omega -> +Z thrust, +Z body torque)
+      Propeller {
+        shaftAxis 0 0 1
+        centerOfThrust 0.03253 0.03253 0.015
+        thrustConstants -4e-05 0
+        torqueConstants 2.1424e-07 0
+        fastHelixThreshold 20
+        device RotationalMotor {
+          name "m4_motor"
+          acceleration -1
+          maxVelocity 600
+          maxTorque 10000
+        }
+        fastHelix Solid {
+          translation 0.03253 0.03253 0.015
+          name "m4_fast"
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.5 0.5 0.5
+                transparency 0.75
+                roughness 0.4
+              }
+              geometry Cylinder {
+                height 0.002
+                radius 0.023
+              }
+            }
+          ]
+        }
+        slowHelix Solid {
+          translation 0.03253 0.03253 0.015
+          name "m4_slow"
+          children [
+            CadShape {
+              url [
+                "meshes/cw_prop.dae"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+    boundingObject Cylinder {
+      height 0.03
+      radius 0.05
+    }
+    physics Physics {
+      density -1
+      mass IS bodyMass
+      centerOfMass [ 0 0 0 ]
+      inertiaMatrix [
+        1.68e-05 1.68e-05 2.98e-05,
+        0 0 0
+      ]
+    }
+  }
+}

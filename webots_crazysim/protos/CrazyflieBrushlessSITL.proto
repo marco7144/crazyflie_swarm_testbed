@@ -1,0 +1,367 @@
+#VRML_SIM R2025a utf8
+# Crazyflie 2.1 Brushless (cf21B_500) calibrato per CrazySim SITL (firmware Bitcraze cf2)
+# Estetica ufficiale Bitcraze (mesh STL in mm scalate 0.001x: pcb, motors, prop-guards, eliche verdi)
+# Parametri fisici ufficiali da CrazySim params.toml [cf21B_500] e cf21B_500.xml:
+#   mass = 0.04338 kg, inertia = [2.5e-5, 2.8e-5, 4.9e-5], arm = +/-0.03536 m (50 mm),
+#   thrustConstants +/-4e-05 (abbinata a kMotorConstant = 4e-5 in crazysim_webots.cpp),
+#   torqueConstants = 2.3756e-07 (thrust2torque = 0.00593893 * 4e-5).
+
+PROTO CrazyflieBrushlessSITL [
+  field SFVec3f    translation     0 0 0.016
+  field SFRotation rotation        0 0 1 0
+  field SFString   name            "cf_01"
+  field SFString   controller      "crazysim_webots"
+  field MFString   controllerArgs  ["0", "cf21B_500"]
+]
+{
+  Robot {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    controller IS controller
+    controllerArgs IS controllerArgs
+    children [
+      # Corpo ufficiale Crazyflie 2.1 Brushless (mesh STL in millimetri -> scala 0.001)
+      Transform {
+        scale 0.001 0.001 0.001
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.25 0.25 0.25
+              roughness 0.5
+              metalness 0
+            }
+            geometry Mesh {
+              url [
+                "meshes/cf21B/cf21B_pcb.stl"
+              ]
+            }
+          }
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.1 0.1 0.1
+              roughness 0.35
+              metalness 0.4
+            }
+            geometry Mesh {
+              url [
+                "meshes/cf21B/cf21B_motors.stl"
+              ]
+            }
+          }
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.1 0.1 0.1
+              roughness 0.5
+              metalness 0
+            }
+            geometry Mesh {
+              url [
+                "meshes/cf21B/cf21B_prop-guards.stl"
+              ]
+            }
+          }
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.1 0.1 0.1
+              roughness 0.5
+              metalness 0
+            }
+            geometry Mesh {
+              url [
+                "meshes/cf21B/cf21B_connectors.stl"
+              ]
+            }
+          }
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.969 0.878 0.6
+              roughness 0.25
+              metalness 0.85
+            }
+            geometry Mesh {
+              url [
+                "meshes/cf21B/cf21B_connector-pins.stl"
+              ]
+            }
+          }
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.72 0.72 0.72
+              roughness 0.35
+              metalness 0.5
+            }
+            geometry Mesh {
+              url [
+                "meshes/cf21B/cf21B_battery.stl"
+              ]
+            }
+          }
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.1 0.1 0.1
+              roughness 0.5
+              metalness 0
+            }
+            geometry Mesh {
+              url [
+                "meshes/cf21B/cf21B_battery-holder.stl"
+              ]
+            }
+          }
+        ]
+      }
+
+      # Sensori di bordo richiesti dal firmware SITL cf2 (IMU + GPS + Orientamento)
+      Accelerometer {
+        name "accelerometer"
+      }
+      Gyro {
+        name "gyro"
+      }
+      GPS {
+        name "gps"
+      }
+      InertialUnit {
+        name "inertial_unit"
+      }
+
+      # Motore 1: Front-Right (+0.03536, -0.03536), CCW real Crazyflie (+omega -> +Z thrust, -Z body torque)
+      Propeller {
+        shaftAxis 0 0 1
+        centerOfThrust 0.03536 -0.03536 0.012
+        thrustConstants 4e-05 0
+        torqueConstants 2.3756e-07 0
+        fastHelixThreshold 20
+        device RotationalMotor {
+          name "m1_motor"
+          acceleration -1
+          maxVelocity 600
+          maxTorque 10000
+        }
+        fastHelix Solid {
+          translation 0.03536 -0.03536 0.012
+          name "m1_fast"
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.522 0.902 0.145
+                transparency 0.75
+                roughness 0.4
+                metalness 0
+              }
+              geometry Cylinder {
+                height 0.002
+                radius 0.0275
+              }
+            }
+          ]
+        }
+        slowHelix Solid {
+          translation 0.03536 -0.03536 0.012
+          name "m1_slow"
+          children [
+            Transform {
+              scale 0.001 0.001 0.001
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.522 0.902 0.145
+                    roughness 0.4
+                    metalness 0
+                  }
+                  geometry Mesh {
+                    url [
+                      "meshes/cf21B/cf21B_PropL.stl"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+
+      # Motore 2: Back-Right (-0.03536, -0.03536), CW real Crazyflie (-omega -> +Z thrust, +Z body torque)
+      Propeller {
+        shaftAxis 0 0 1
+        centerOfThrust -0.03536 -0.03536 0.012
+        thrustConstants -4e-05 0
+        torqueConstants 2.3756e-07 0
+        fastHelixThreshold 20
+        device RotationalMotor {
+          name "m2_motor"
+          acceleration -1
+          maxVelocity 600
+          maxTorque 10000
+        }
+        fastHelix Solid {
+          translation -0.03536 -0.03536 0.012
+          name "m2_fast"
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.522 0.902 0.145
+                transparency 0.75
+                roughness 0.4
+                metalness 0
+              }
+              geometry Cylinder {
+                height 0.002
+                radius 0.0275
+              }
+            }
+          ]
+        }
+        slowHelix Solid {
+          translation -0.03536 -0.03536 0.012
+          name "m2_slow"
+          children [
+            Transform {
+              scale 0.001 0.001 0.001
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.522 0.902 0.145
+                    roughness 0.4
+                    metalness 0
+                  }
+                  geometry Mesh {
+                    url [
+                      "meshes/cf21B/cf21B_PropR.stl"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+
+      # Motore 3: Back-Left (-0.03536, +0.03536), CCW real Crazyflie (+omega -> +Z thrust, -Z body torque)
+      Propeller {
+        shaftAxis 0 0 1
+        centerOfThrust -0.03536 0.03536 0.012
+        thrustConstants 4e-05 0
+        torqueConstants 2.3756e-07 0
+        fastHelixThreshold 20
+        device RotationalMotor {
+          name "m3_motor"
+          acceleration -1
+          maxVelocity 600
+          maxTorque 10000
+        }
+        fastHelix Solid {
+          translation -0.03536 0.03536 0.012
+          name "m3_fast"
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.522 0.902 0.145
+                transparency 0.75
+                roughness 0.4
+                metalness 0
+              }
+              geometry Cylinder {
+                height 0.002
+                radius 0.0275
+              }
+            }
+          ]
+        }
+        slowHelix Solid {
+          translation -0.03536 0.03536 0.012
+          name "m3_slow"
+          children [
+            Transform {
+              scale 0.001 0.001 0.001
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.522 0.902 0.145
+                    roughness 0.4
+                    metalness 0
+                  }
+                  geometry Mesh {
+                    url [
+                      "meshes/cf21B/cf21B_PropL.stl"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+
+      # Motore 4: Front-Left (+0.03536, +0.03536), CW real Crazyflie (-omega -> +Z thrust, +Z body torque)
+      Propeller {
+        shaftAxis 0 0 1
+        centerOfThrust 0.03536 0.03536 0.012
+        thrustConstants -4e-05 0
+        torqueConstants 2.3756e-07 0
+        fastHelixThreshold 20
+        device RotationalMotor {
+          name "m4_motor"
+          acceleration -1
+          maxVelocity 600
+          maxTorque 10000
+        }
+        fastHelix Solid {
+          translation 0.03536 0.03536 0.012
+          name "m4_fast"
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.522 0.902 0.145
+                transparency 0.75
+                roughness 0.4
+                metalness 0
+              }
+              geometry Cylinder {
+                height 0.002
+                radius 0.0275
+              }
+            }
+          ]
+        }
+        slowHelix Solid {
+          translation 0.03536 0.03536 0.012
+          name "m4_slow"
+          children [
+            Transform {
+              scale 0.001 0.001 0.001
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.522 0.902 0.145
+                    roughness 0.4
+                    metalness 0
+                  }
+                  geometry Mesh {
+                    url [
+                      "meshes/cf21B/cf21B_PropR.stl"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+    boundingObject Cylinder {
+      height 0.032
+      radius 0.070
+    }
+    physics Physics {
+      density -1
+      mass 0.04338
+      centerOfMass [ 0 0 0 ]
+      inertiaMatrix [
+        2.5e-05 2.8e-05 4.9e-05,
+        0 0 0
+      ]
+    }
+  }
+}
