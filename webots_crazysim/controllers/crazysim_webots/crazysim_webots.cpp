@@ -32,68 +32,20 @@
 #include <webots/motor.h>
 #include <webots/robot.h>
 
+#include "crtp_sitl.h"
+
 namespace {
 
-// Costanti protocollo CRTP CrazySim (identiche a CrtpUtils.h e crazysim.py)
-constexpr uint8_t kCrtpHdrSim = (0x09 << 4) | 0;             // 0x90 (SIM port, ch 0)
-constexpr uint8_t kCrtpHdrLoc = (0x06 << 4) | (1 << 2) | 1;  // 0x65 (LOC port, ch 1)
-constexpr uint8_t kSensorGyroAcc = 0;
-constexpr uint8_t kSensorBaro = 2;
-constexpr uint8_t kGenLocExtPose = 0x08;
-
-// Fattori di scala BMI088 del firmware Bitcraze SITL (sensors_sitl.c) e atmosfera standard
-constexpr double kGravity = 9.81;
-constexpr double kDegToRad = 3.14159265358979323846 / 180.0;
-constexpr double kSensorsGPerLsb = (2.0 * 16.0) / 65536.0;
-constexpr double kSensorsDegPerLsb = (2.0 * 2000.0) / 65536.0;
-constexpr double kMotorConstant = 4.0e-5;
-constexpr double kMaxOmega = 600.0;
-constexpr double kT0K = 288.15, kP0Pa = 101325.0, kLapse = 0.0065, kRGas = 8.314, kMAir = 0.0289644;
-
-struct MotorModelConfig {
-  const char *name;
-  double thrust_max_n, tau_up, tau_down;
-};
-
-MotorModelConfig selectMotorModel(const std::string &model_name) {
-  if (model_name == "cf21B_500") return {"cf21B_500", 0.20, 0.0649, 0.0649};
-  if (model_name == "cf2x_L250") return {"cf2x_L250", 0.12, 0.1452, 0.1452};
-  if (model_name == "cf2x_P250") return {"cf2x_P250", 0.12, 0.1297, 0.1297};
-  return {"cf2x_T350", 0.18, 0.088, 0.090};  // Default: Crazyflie 2.1 Thrust-350
-}
-
-#pragma pack(push, 1)
-struct ImuPacket { uint8_t header, type; int16_t ax, ay, az, gx, gy, gz; };
-struct BaroPacket { uint8_t header, type; float pressure_mbar, temperature_c, asl_m; };
-struct ExtPosePacket { uint8_t header, id; float x, y, z, qx, qy, qz, qw; };
-struct MotorPacket { uint8_t header; uint16_t m[4]; };
-#pragma pack(pop)
-
-static_assert(sizeof(ImuPacket) == 14, "ImuPacket deve essere 14 byte");
-static_assert(sizeof(BaroPacket) == 14, "BaroPacket deve essere 14 byte");
-static_assert(sizeof(ExtPosePacket) == 30, "ExtPosePacket deve essere 30 byte");
-static_assert(sizeof(MotorPacket) == 9, "MotorPacket deve essere 9 byte");
-
-int16_t accToLsb(double a_ms2) {
-  return static_cast<int16_t>(std::clamp(a_ms2 / (kSensorsGPerLsb * kGravity), -32768.0, 32767.0));
-}
-
-int16_t gyroToLsb(double w_rads) {
-  return static_cast<int16_t>(std::clamp(w_rads / (kSensorsDegPerLsb * kDegToRad), -32768.0, 32767.0));
-}
-
-float altToPressureMbar(double alt_m) {
-  const double p_pa = kP0Pa * std::pow(1.0 - kLapse * alt_m / kT0K, (kGravity * kMAir) / (kRGas * kLapse));
-  return static_cast<float>(p_pa / 100.0);
-}
-
-// Conversione PWM [0..65535] -> omega [rad/s] (identica a PWM2OMEGA in CrtpUtils.h)
-double pwmToOmega(uint16_t pwm, double thrust_max_n) {
-  if (pwm < 7000) return 0.0;
-  const double thrust_desired = (static_cast<double>(pwm) / 65535.0) * thrust_max_n;
-  return std::min(std::sqrt(thrust_desired / kMotorConstant), kMaxOmega);
-}
-
+/**
+ * @brief Apre e mette in ascolto una socket UDP IPv4 locale.
+ *
+ * Imposta SO_REUSEADDR (riavvio rapido senza attese OS) e un timeout
+ * SO_RCVTIMEO di 200 ms così i thread possono terminare in modo pulito
+ * quando Webots chiude la simulazione.
+ *
+ * @param port Porta UDP locale (19950+id per cf2, 19850+id per cflib).
+ * @return File descriptor della socket (>= 0), oppure -1 in caso di errore.
+ */
 int bindUdpSocket(int port) {
   int fd = socket(AF_INET, SOCK_DGRAM, 0);
   if (fd < 0) {
@@ -121,7 +73,15 @@ int bindUdpSocket(int port) {
   return fd;
 }
 
-// Stato condiviso del ponte UDP (un processo Webots controller = un singolo drone)
+/**
+ * @brief Stato condiviso del ponte UDP (un processo controller = un singolo drone).
+ *
+ * Protezione concorrenza tra Main Thread, recvFirmwareLoop e recvCflibLoop:
+ * - g_running / g_fw_connected : flag atomici letti/scritti senza lock.
+ * - g_fw_mutex                 : protegge g_fw_addr e sendto() su g_fw_sock.
+ * - g_cflib_mutex              : protegge g_cflib_connected, g_cflib_addr e sendto() su g_cflib_sock.
+ * - g_motor_mutex              : protegge i target motori g_omega_ref[4].
+ */
 int g_agent_id = 0;
 double g_thrust_max_n = 0.18;
 int g_fw_sock = -1, g_cflib_sock = -1;
@@ -132,19 +92,36 @@ socklen_t g_fw_addr_len = 0, g_cflib_addr_len = 0;
 bool g_cflib_connected = false;
 double g_omega_ref[4] = {0.0, 0.0, 0.0, 0.0};
 
+/**
+ * @brief Invia un pacchetto grezzo al firmware SITL ./cf2 (thread-safe).
+ * @param data Puntatore ai byte da inviare (es. ImuPacket, BaroPacket, ExtPosePacket o relay CRTP).
+ * @param len  Lunghezza in byte del pacchetto.
+ */
 void sendToFirmware(const void *data, size_t len) {
   if (!g_fw_connected.load()) return;
   std::lock_guard<std::mutex> lock(g_fw_mutex);
   sendto(g_fw_sock, data, len, 0, reinterpret_cast<const struct sockaddr *>(&g_fw_addr), g_fw_addr_len);
 }
 
+/**
+ * @brief Invia un pacchetto grezzo verso Crazyswarm2 / cflib (thread-safe).
+ * @param data Puntatore ai byte CRTP ricevuti dal firmware (log, param, ack).
+ * @param len  Lunghezza in byte del pacchetto.
+ */
 void sendToCflib(const void *data, size_t len) {
   std::lock_guard<std::mutex> lock(g_cflib_mutex);
   if (!g_cflib_connected) return;
   sendto(g_cflib_sock, data, len, 0, reinterpret_cast<const struct sockaddr *>(&g_cflib_addr), g_cflib_addr_len);
 }
 
-// Thread 1: riceve motori PWM (o pacchetti per cflib) dal firmware cf2
+/**
+ * @brief Thread 1: riceve e smista i pacchetti provenienti dal firmware SITL ./cf2 (porta 19950+id).
+ *
+ * Gestisce tre casi in ordine:
+ * - Handshake iniziale 0xF3 (1 byte): salva l'indirizzo di ./cf2, risponde ACK 0xF3 e sblocca l'invio sensori.
+ * - Pacchetto motori PWM (0x90, 9 byte): converte i 4 PWM in velocità angolari e aggiorna g_omega_ref.
+ * - Altri pacchetti SIM interni (porta CRTP 0x09) ignorati; tutto il resto viene inoltrato a cflib.
+ */
 void recvFirmwareLoop() {
   uint8_t buf[64];
   while (g_running.load()) {
@@ -182,7 +159,12 @@ void recvFirmwareLoop() {
   }
 }
 
-// Thread 2: riceve comandi CRTP da Crazyswarm2 (cflib) e li inoltra al firmware cf2
+/**
+ * @brief Thread 2: riceve i comandi CRTP da Crazyswarm2 / cflib (porta 19850+id) e li inoltra a ./cf2.
+ *
+ * Memorizza l'indirizzo sorgente di cflib, risponde con l'eco 0xFF richiesto
+ * da cflib per rilevare il link attivo, e gira ogni comando verso il firmware.
+ */
 void recvCflibLoop() {
   uint8_t buf[64];
   while (g_running.load()) {
@@ -206,6 +188,18 @@ void recvCflibLoop() {
 
 }  // namespace
 
+/**
+ * @brief Entry point del controller Webots: collega hardware simulato, thread UDP e ciclo fisico.
+ *
+ * Fasi di esecuzione:
+ * 1. Inizializza i 4 motori e i 4 sensori Webots (acc, gyro, gps, inertial_unit).
+ * 2. Apre le due socket UDP (19950+id e 19850+id) e avvia i thread di ricezione.
+ * 3. Ad ogni step di Webots aggiorna la velocità delle eliche (filtro 1° ordine) e invia IMU/Posa/Baro a ./cf2.
+ *
+ * @param argc Numero di argomenti passati da `controllerArgs`.
+ * @param argv `argv[1]` = agent_id (default 0), `argv[2]` = modello (default "cf2x_T350").
+ * @return 0 su uscita pulita, 1 se fallisce l'apertura delle socket UDP.
+ */
 int main(int argc, char **argv) {
   wb_robot_init();
 
